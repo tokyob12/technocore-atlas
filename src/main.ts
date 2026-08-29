@@ -34,9 +34,7 @@ bottom.className = "bottom";
 root.append(canvas, top, panel, bottom);
 
 const habitat = new Habitat(canvas, {
-  onHover: (room) => {
-    canvas.title = room ?? "";
-  },
+  onHover: () => undefined,
   onSelect: (room) => {
     selectRoom(room);
   },

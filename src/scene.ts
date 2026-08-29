@@ -58,6 +58,8 @@ export class Habitat {
   private hovered: string | null = null;
   private running = false;
   private raf = 0;
+  private readonly label: HTMLDivElement;
+  private readonly ndc = new THREE.Vector3();
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -107,7 +109,12 @@ export class Habitat {
     this.scene.add(this.root);
     this.seedStars();
 
+    this.label = document.createElement("div");
+    this.label.className = "room-label is-hidden";
+    canvas.parentElement?.append(this.label);
+
     canvas.addEventListener("pointermove", this.onPointerMove);
+    canvas.addEventListener("pointerleave", this.onPointerLeave);
     canvas.addEventListener("click", this.onClick);
     window.addEventListener("resize", this.resize);
     this.resize();
@@ -190,7 +197,9 @@ export class Habitat {
     this.running = false;
     cancelAnimationFrame(this.raf);
     this.renderer.domElement.removeEventListener("pointermove", this.onPointerMove);
+    this.renderer.domElement.removeEventListener("pointerleave", this.onPointerLeave);
     this.renderer.domElement.removeEventListener("click", this.onClick);
+    this.label.remove();
     window.removeEventListener("resize", this.resize);
     this.controls.dispose();
     this.renderer.dispose();
@@ -222,6 +231,10 @@ export class Habitat {
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+  };
+
+  private onPointerLeave = (): void => {
+    this.pointer.set(-10, -10);
   };
 
   private onClick = (): void => {
@@ -271,6 +284,29 @@ export class Habitat {
       halo.opacity = 0.08 + node.pulse * 0.35 + (name === this.selected ? 0.14 : 0);
     }
 
+    this.placeLabel();
     this.renderer.render(this.scene, this.camera);
   };
+
+  private placeLabel(): void {
+    const name = this.hovered ?? this.selected;
+    const node = name ? this.nodes.get(name) : undefined;
+    if (!name || !node) {
+      this.label.classList.add("is-hidden");
+      return;
+    }
+    node.mesh.getWorldPosition(this.ndc);
+    this.ndc.project(this.camera);
+    if (this.ndc.z > 1) {
+      this.label.classList.add("is-hidden");
+      return;
+    }
+    const canvas = this.renderer.domElement;
+    const x = (this.ndc.x * 0.5 + 0.5) * canvas.clientWidth;
+    const y = (-this.ndc.y * 0.5 + 0.5) * canvas.clientHeight;
+    this.label.textContent = name;
+    this.label.classList.toggle("is-hover", this.hovered === name);
+    this.label.classList.remove("is-hidden");
+    this.label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -130%)`;
+  }
 }

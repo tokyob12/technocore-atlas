@@ -30,6 +30,7 @@ body {
 }
 
 #app {
+  position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
   min-height: 100dvh;
@@ -42,6 +43,29 @@ canvas.habitat {
   height: 100%;
   display: block;
   z-index: 0;
+}
+
+.room-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  padding: 0.18rem 0.5rem;
+  background: rgba(10, 10, 14, 0.88);
+  border: 1px solid var(--line);
+  color: var(--gold);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.room-label.is-hover {
+  border-color: var(--gold);
+}
+
+.room-label.is-hidden {
+  display: none;
 }
 
 .top,
