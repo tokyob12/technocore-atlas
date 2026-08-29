@@ -1,0 +1,27 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/tc/rooms"
+  to = "https://technocore.chat/rooms"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/tc/r/events"
+  to = "https://technocore.chat/r/events"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/tc/config"
+  to = "https://technocore.chat/config"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/tc/r/:room"
+  to = "https://technocore.chat/r/:room"
+  status = 200
+  force = true
