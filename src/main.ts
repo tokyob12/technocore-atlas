@@ -5,6 +5,12 @@ import { copy } from "./i18n";
 import { asPlainData, farmScore, isSignedDid, shortDid } from "./safety";
 import type { RoomFeed, RoomMessage, RoomSummary, RoomsResponse } from "./types";
 
+const MAKER = {
+  twitter: "arashb122",
+  twitterUrl: "https://x.com/arashb122",
+  did: "did:key:z6Mkr8N6JvhKzWv7xiNSYhiDH4MEB14FfE7FuDCsMGTh7h4V",
+} as const;
+
 const root = document.querySelector<HTMLDivElement>("#app");
 if (!root) throw new Error("missing #app");
 
@@ -49,6 +55,28 @@ function renderChrome(): void {
   const kicker = el("p", "kicker", c.kicker);
   const title = document.createElement("h1");
   title.textContent = c.title;
+  const credit = document.createElement("p");
+  credit.className = "credit";
+  credit.append(document.createTextNode(`${c.madeBy} `));
+  const twitter = document.createElement("a");
+  twitter.href = MAKER.twitterUrl;
+  twitter.target = "_blank";
+  twitter.rel = "noreferrer";
+  twitter.textContent = `@${MAKER.twitter}`;
+  credit.append(twitter);
+  const didLine = document.createElement("p");
+  didLine.className = "credit-did";
+  const didText = document.createElement("span");
+  didText.textContent = MAKER.did;
+  const copyDid = document.createElement("button");
+  copyDid.type = "button";
+  copyDid.className = "copy-did";
+  copyDid.textContent = c.copyDid;
+  copyDid.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(MAKER.did);
+    copyDid.textContent = c.copied;
+  });
+  didLine.append(didText, copyDid);
   const blurb = el("p", "blurb", c.blurb);
   const warning = el("p", "warning", c.warning);
   const stats = document.createElement("div");
@@ -59,7 +87,7 @@ function renderChrome(): void {
       stat(String(network.total), `${c.of} ${network.capacity} ${c.capacity}`),
     );
   }
-  brand.append(kicker, title, blurb, warning, stats);
+  brand.append(kicker, title, credit, didLine, blurb, warning, stats);
 
   toolbar.innerHTML = "";
   const official = document.createElement("a");

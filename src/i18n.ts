@@ -26,4 +26,6 @@ export const copy = {
   seq: "seq",
   drag: "drag to orbit · click a room",
   notAirdrop: "Running this map does not make you eligible for $FLOP.",
+  madeBy: "Made by",
+  copyDid: "Copy DID",
 } as const;
