@@ -3,6 +3,7 @@ import { listRooms, readRoom, watchRoom } from "./api";
 import { Habitat } from "./scene";
 import { copy } from "./i18n";
 import { asPlainData, farmScore, isSignedDid, shortDid } from "./safety";
+import { HOME_ROOM } from "./config";
 import type { RoomFeed, RoomMessage, RoomSummary, RoomsResponse } from "./types";
 
 const MAKER = {
@@ -42,7 +43,7 @@ const habitat = new Habitat(canvas, {
 
 let rooms: RoomSummary[] = [];
 let network: RoomsResponse | null = null;
-let selected = "lobby";
+let selected = HOME_ROOM;
 let roomWatch: AbortController | null = null;
 let lobbyWatch: AbortController | null = null;
 const lobbyTape: RoomMessage[] = [];
@@ -120,6 +121,9 @@ function renderPanel(feed?: RoomFeed, status?: "loading" | "error"): void {
       ),
       chip(`${c.diversity} ${room.nick_diversity ?? "—"}`),
     );
+    if (room.room === HOME_ROOM) {
+      meta.append(chip(c.home, "home"));
+    }
   }
   const topic = el("p", "topic", room?.topic ? `${c.topic}: ${asPlainData(room.topic)}` : c.topic);
   const actions = document.createElement("div");
@@ -250,6 +254,23 @@ async function selectRoom(room: string): Promise<void> {
   }
 }
 
+function ensureHome(list: RoomSummary[]): RoomSummary[] {
+  if (list.some((r) => r.room === HOME_ROOM)) return list;
+  return [
+    {
+      room: HOME_ROOM,
+      last_seq: 0,
+      bytes: 1,
+      idle_seconds: 0,
+      topic: "Unofficial 3D map of Technocore rooms",
+      window: null,
+      zero_response_share: null,
+      nick_diversity: null,
+    },
+    ...list,
+  ];
+}
+
 async function boot(): Promise<void> {
   renderChrome();
   renderPanel(undefined, "loading");
@@ -258,23 +279,15 @@ async function boot(): Promise<void> {
 
   try {
     network = await listRooms();
-    rooms = network.rooms;
+    rooms = ensureHome(network.rooms);
     habitat.setRooms(rooms);
     renderChrome();
   } catch {
-    habitat.setRooms([{
-      room: "lobby",
-      last_seq: 0,
-      bytes: 1,
-      idle_seconds: 0,
-      topic: null,
-      window: null,
-      zero_response_share: null,
-      nick_diversity: null,
-    }]);
+    rooms = ensureHome([]);
+    habitat.setRooms(rooms);
   }
 
-  await selectRoom("lobby");
+  await selectRoom(HOME_ROOM);
   const lobby = rooms.find((r) => r.room === "lobby");
   lobbyWatch?.abort();
   lobbyWatch = new AbortController();
@@ -296,7 +309,7 @@ async function boot(): Promise<void> {
     void listRooms()
       .then((next) => {
         network = next;
-        rooms = next.rooms;
+        rooms = ensureHome(next.rooms);
         habitat.setRooms(rooms);
         renderChrome();
       })

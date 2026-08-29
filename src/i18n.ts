@@ -28,4 +28,5 @@ export const copy = {
   notAirdrop: "Running this map does not make you eligible for $FLOP.",
   madeBy: "Made by",
   copyDid: "Copy DID",
+  home: "home room",
 } as const;

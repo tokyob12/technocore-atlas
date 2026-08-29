@@ -249,6 +249,11 @@ h1 {
   border-color: rgba(125, 255, 179, 0.35);
 }
 
+.chip.home {
+  color: #5ec8ff;
+  border-color: rgba(94, 200, 255, 0.45);
+}
+
 .topic {
   color: var(--muted);
   font-size: 0.72rem;

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { RoomSummary } from "./types";
 import { farmScore } from "./safety";
+import { HOME_ROOM } from "./config";
 
 export type HabitatHandlers = {
   onHover: (room: string | null) => void;
@@ -29,6 +30,9 @@ function fibonacciSphere(count: number, radius: number): THREE.Vector3[] {
 }
 
 function roomColor(room: RoomSummary): THREE.Color {
+  if (room.room === HOME_ROOM) {
+    return new THREE.Color(0x5ec8ff);
+  }
   const farm = farmScore(room.nick_diversity, room.zero_response_share);
   const idle = Math.min(1, room.idle_seconds / 600);
   const healthy = new THREE.Color(0xf5c542);
@@ -40,6 +44,7 @@ function roomColor(room: RoomSummary): THREE.Color {
 }
 
 function roomScale(room: RoomSummary, maxBytes: number): number {
+  if (room.room === HOME_ROOM) return 1.08;
   const t = Math.log1p(room.bytes) / Math.log1p(Math.max(maxBytes, 1));
   return 0.28 + t * 1.15;
 }
@@ -133,28 +138,37 @@ export class Habitat {
       }
     }
 
+    const home = rooms.find((r) => r.room === HOME_ROOM);
+    const others = rooms.filter((r) => r.room !== HOME_ROOM);
     const maxBytes = Math.max(...rooms.map((r) => r.bytes), 1);
-    const pts = fibonacciSphere(rooms.length, 5.2);
+    const pts = fibonacciSphere(others.length, 5.2);
+    const homePos = new THREE.Vector3(0, 1.55, 0);
 
-    rooms.forEach((room, i) => {
-      const pos = pts[i] ?? new THREE.Vector3();
+    const place = (room: RoomSummary, pos: THREE.Vector3): void => {
       const existing = this.nodes.get(room.room);
       const color = roomColor(room);
       const scale = roomScale(room, maxBytes);
+      const glow = room.room === HOME_ROOM ? 0.95 : 0.55;
+      const haloOpacity = room.room === HOME_ROOM ? 0.28 : 0.12;
       if (existing) {
         existing.room = room;
         existing.mesh.position.copy(pos);
         existing.halo.position.copy(pos);
         existing.mesh.scale.setScalar(scale);
-        existing.halo.scale.setScalar(scale * 2.1);
-        (existing.mesh.material as THREE.MeshStandardMaterial).color.copy(color);
-        (existing.mesh.material as THREE.MeshStandardMaterial).emissive.copy(color);
+        existing.halo.scale.setScalar(scale * (room.room === HOME_ROOM ? 2.6 : 2.1));
+        const mat = existing.mesh.material as THREE.MeshStandardMaterial;
+        mat.color.copy(color);
+        mat.emissive.copy(color);
+        mat.emissiveIntensity = glow;
+        const haloMat = existing.halo.material as THREE.MeshBasicMaterial;
+        haloMat.color.copy(color);
+        haloMat.opacity = haloOpacity;
         return;
       }
       const mat = new THREE.MeshStandardMaterial({
         color,
         emissive: color,
-        emissiveIntensity: 0.55,
+        emissiveIntensity: glow,
         roughness: 0.28,
         metalness: 0.15,
       });
@@ -166,16 +180,21 @@ export class Habitat {
       const haloMat = new THREE.MeshBasicMaterial({
         color,
         transparent: true,
-        opacity: 0.12,
+        opacity: haloOpacity,
         depthWrite: false,
       });
       const halo = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), haloMat);
       halo.position.copy(pos);
-      halo.scale.setScalar(scale * 2.1);
+      halo.scale.setScalar(scale * (room.room === HOME_ROOM ? 2.6 : 2.1));
 
       this.root.add(mesh, halo);
       this.nodes.set(room.room, { room, mesh, halo, pulse: 0 });
+    };
+
+    others.forEach((room, i) => {
+      place(room, pts[i] ?? new THREE.Vector3());
     });
+    if (home) place(home, homePos);
   }
 
   pulse(room: string): void {
@@ -281,7 +300,8 @@ export class Habitat {
       const base = roomScale(node.room, 9_000_000);
       node.mesh.scale.setScalar(base * breathe * selected * hover);
       const halo = node.halo.material as THREE.MeshBasicMaterial;
-      halo.opacity = 0.08 + node.pulse * 0.35 + (name === this.selected ? 0.14 : 0);
+      const baseHalo = name === HOME_ROOM ? 0.26 : 0.08;
+      halo.opacity = baseHalo + node.pulse * 0.35 + (name === this.selected ? 0.14 : 0);
     }
 
     this.placeLabel();
